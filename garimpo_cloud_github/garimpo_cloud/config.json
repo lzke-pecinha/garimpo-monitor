@@ -1,0 +1,26 @@
+{
+  "max_price": 2000,
+  "interval_minutes": 15,
+  "sites": ["enjoei"],
+  "brands": [
+    "Enfants Riches Déprimés",
+    "Number (N)ine",
+    "Hysteric Glamour",
+    "Chrome Hearts",
+    "Rick Owens",
+    "Vetements",
+    "Balenciaga",
+    "Dior",
+    "Maison Margiela",
+    "If Six Was Nine",
+    "KMRii",
+    "14th Addiction",
+    "Le Grand Bleu",
+    "Undercover",
+    "Supreme",
+    "Bazo1199"
+  ],
+  "notify_existing_on_first_run": false,
+  "headless": true,
+  "max_cards_per_search": 80
+}
