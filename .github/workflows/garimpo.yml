@@ -3,8 +3,7 @@
 name: Garimpo a cada 15 minutos
 
 on:
-  schedule:
-    - cron: "3,18,33,48 * * * *"
+
   workflow_dispatch:
 
 permissions:
