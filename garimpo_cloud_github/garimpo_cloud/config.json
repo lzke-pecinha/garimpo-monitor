@@ -69,6 +69,6 @@
     "enabled": true,
     "search_extra_params": "sf=1",
     "max_cards_per_search": 50,
-    "scroll_rounds": 6
+    "scroll_rounds": 10
   }
 }

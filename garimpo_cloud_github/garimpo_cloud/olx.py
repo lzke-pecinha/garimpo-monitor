@@ -69,6 +69,27 @@ EXTRACT_JS = r"""
   }
   if (out.length) return out;
 
+  // cartões do design system da OLX
+  const cardSel = '[data-ds-component="DS-AdCard"], section[class*="adcard"], section[class*="ad-card"], li[class*="adcard"], div[class*="adcard__content"]';
+  for (const card of document.querySelectorAll(cardSel)) {
+    const a = [...card.querySelectorAll('a[href]')].find(x => isOlx(x.getAttribute('href')) && idOf(x.getAttribute('href')));
+    if (!a) continue;
+    const url = new URL(a.getAttribute('href'), location.href);
+    const text = clean(card.innerText);
+    const img = card.querySelector('img');
+    const titleNode = card.querySelector('h2, [class*="title"]');
+    const priceNode = card.querySelector('h3, [class*="price"]');
+    const locNode = card.querySelector('[class*="location"]');
+    push({
+      id: idOf(url.pathname), url: url.origin + url.pathname, text,
+      title: clean(titleNode && titleNode.innerText) || clean(a.getAttribute('title')) || clean(img && img.alt),
+      price: clean(priceNode && priceNode.innerText),
+      image: img ? (img.currentSrc || img.src || img.getAttribute('data-src') || '') : '',
+      location: clean(locNode && locNode.innerText), date: null,
+    });
+  }
+  if (out.length >= 8) return out;
+
   for (const a of document.querySelectorAll('a[href]')) {
     const href = a.getAttribute('href');
     if (!isOlx(href)) continue;
@@ -110,6 +131,9 @@ DIAG_JS = r"""
   body: ((document.body && document.body.innerText) || '').replace(/\s+/g, ' ').slice(0, 220),
   links: document.querySelectorAll('a[href]').length,
   nextData: !!document.getElementById('__NEXT_DATA__'),
+  adLinks: [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => /olx\.com\.br/.test(h) && /\d{7,}/.test(h)))].length,
+  cards: document.querySelectorAll('[data-ds-component="DS-AdCard"], section[class*="adcard"], section[class*="ad-card"]').length,
+  sample: [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => /\d{7,}/.test(h)))].slice(0, 3),
 })
 """
 
@@ -118,7 +142,7 @@ def open_olx(context, url):
     page = context.new_page()
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     try:
-        page.wait_for_load_state("networkidle", timeout=15000)
+        page.wait_for_load_state("networkidle", timeout=6000)
     except PlaywrightTimeoutError:
         pass
     page.wait_for_timeout(2000)
@@ -153,10 +177,11 @@ def scan(context, brand_max, seen, pending):
         try:
             page, diag = open_olx(context, url)
             try:
-                for _ in range(OLX.get("scroll_rounds", 6)):
-                    page.mouse.wheel(0, 2500)
-                    page.wait_for_timeout(600)
+                for _ in range(OLX.get("scroll_rounds", 10)):
+                    page.mouse.wheel(0, 1200)
+                    page.wait_for_timeout(450)
                 cards = page.evaluate(EXTRACT_JS, OLX.get("max_cards_per_search", 50))
+                diag = page.evaluate(DIAG_JS)
             finally:
                 page.close()
         except Exception as exc:
@@ -167,6 +192,8 @@ def scan(context, brand_max, seen, pending):
             continue
 
         print(f"  {len(cards)} anúncios na página")
+        if len(cards) < 8 and diag.get("adLinks"):
+            print(f"  [diagnóstico] links de anúncio: {diag['adLinks']} | cartões: {diag['cards']} | exemplos: {diag['sample']}")
         if not cards:
             print(
                 f"  [diagnóstico] título: {diag['title'][:80]!r} | links: {diag['links']} | "
@@ -203,7 +230,7 @@ def scan(context, brand_max, seen, pending):
             stats["novos"] += 1
         if run_max:
             new_max[brand] = run_max
-        time.sleep(1.5)
+        time.sleep(1.0)
     return new_max, stats
 
 
