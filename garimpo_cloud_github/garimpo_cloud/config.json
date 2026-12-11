@@ -1,7 +1,5 @@
 {
   "max_price": 2000,
-  "interval_minutes": 15,
-  "sites": ["enjoei"],
   "brands": [
     "Enfants Riches Déprimés",
     "Number (N)ine",
@@ -19,8 +17,24 @@
     "Undercover",
     "Supreme"
   ],
+  "require_brand_in_title": true,
+  "brand_aliases": {
+    "Enfants Riches Déprimés": ["enfants riches", "erd"],
+    "Number (N)ine": ["number nine", "numbernine"],
+    "Hysteric Glamour": ["hysteric"],
+    "Chrome Hearts": ["chromehearts"],
+    "Rick Owens": ["drkshdw", "rick owens drkshdw"],
+    "Maison Margiela": ["margiela", "mm6", "martin margiela"],
+    "If Six Was Nine": ["ifsixwasnine"],
+    "KMRii": ["kmr ii"],
+    "14th Addiction": ["14th"],
+    "Le Grand Bleu": ["l g b", "lgb"],
+    "Undercover": ["under cover"]
+  },
+  "search_extra_params": "",
   "headless": true,
   "max_cards_per_search": 80,
-  "discord_batch_size": 10,
-  "baseline_before_notifications": true
+  "scroll_rounds": 4,
+  "max_details_per_run": 40,
+  "discord_batch_size": 10
 }
