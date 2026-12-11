@@ -19,22 +19,56 @@
   ],
   "require_brand_in_title": true,
   "brand_aliases": {
-    "Enfants Riches Déprimés": ["enfants riches", "erd"],
-    "Number (N)ine": ["number nine", "numbernine"],
-    "Hysteric Glamour": ["hysteric"],
-    "Chrome Hearts": ["chromehearts"],
-    "Rick Owens": ["drkshdw", "rick owens drkshdw"],
-    "Maison Margiela": ["margiela", "mm6", "martin margiela"],
-    "If Six Was Nine": ["ifsixwasnine"],
-    "KMRii": ["kmr ii"],
-    "14th Addiction": ["14th"],
-    "Le Grand Bleu": ["l g b", "lgb"],
-    "Undercover": ["under cover"]
+    "Enfants Riches Déprimés": [
+      "enfants riches",
+      "erd"
+    ],
+    "Number (N)ine": [
+      "number nine",
+      "numbernine"
+    ],
+    "Hysteric Glamour": [
+      "hysteric"
+    ],
+    "Chrome Hearts": [
+      "chromehearts"
+    ],
+    "Rick Owens": [
+      "drkshdw",
+      "rick owens drkshdw"
+    ],
+    "Maison Margiela": [
+      "margiela",
+      "mm6",
+      "martin margiela"
+    ],
+    "If Six Was Nine": [
+      "ifsixwasnine"
+    ],
+    "KMRii": [
+      "kmr ii"
+    ],
+    "14th Addiction": [
+      "14th"
+    ],
+    "Le Grand Bleu": [
+      "l g b",
+      "lgb"
+    ],
+    "Undercover": [
+      "under cover"
+    ]
   },
   "search_extra_params": "lp=24h",
   "headless": true,
   "max_cards_per_search": 80,
   "scroll_rounds": 8,
   "max_details_per_run": 40,
-  "discord_batch_size": 10
+  "discord_batch_size": 10,
+  "olx": {
+    "enabled": true,
+    "search_extra_params": "sf=1",
+    "max_cards_per_search": 50,
+    "scroll_rounds": 6
+  }
 }
