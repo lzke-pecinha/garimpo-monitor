@@ -13,11 +13,11 @@ from datetime import datetime, timezone
 from urllib.parse import quote_plus, urlparse
 
 import requests
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
 from monitor import (
     CONFIG, ROOT, BLOCK_RE, load_json, save_json, matches_brand, price_from_text,
-    format_price, clean_title, open_page, retry_after, now_iso,
+    format_price, clean_title, retry_after, now_iso,
 )
 
 OLX = CONFIG.get("olx", {})
@@ -99,6 +99,36 @@ EXTRACT_JS = r"""
 """
 
 
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+DIAG_JS = r"""
+() => ({
+  title: document.title || '',
+  body: ((document.body && document.body.innerText) || '').replace(/\s+/g, ' ').slice(0, 220),
+  links: document.querySelectorAll('a[href]').length,
+  nextData: !!document.getElementById('__NEXT_DATA__'),
+})
+"""
+
+
+def open_olx(context, url):
+    page = context.new_page()
+    page.goto(url, wait_until="domcontentloaded", timeout=60000)
+    try:
+        page.wait_for_load_state("networkidle", timeout=15000)
+    except PlaywrightTimeoutError:
+        pass
+    page.wait_for_timeout(2000)
+    diag = page.evaluate(DIAG_JS)
+    if BLOCK_RE.search(diag["title"] + " " + diag["body"]):
+        page.close()
+        raise RuntimeError(f"tela de bloqueio da OLX ({diag['title'][:60]})")
+    return page, diag
+
+
 def search_url(brand):
     url = f"https://www.olx.com.br/brasil?q={quote_plus(brand)}&pe={CONFIG['max_price']}"
     extra = OLX.get("search_extra_params", "").strip().lstrip("&")
@@ -113,15 +143,15 @@ def load_webhook():
     return url
 
 
-def scan(browser, brand_max, seen, pending):
+def scan(context, brand_max, seen, pending):
     new_max = dict(brand_max)
     stats = {"novos": 0, "antigos_ignorados": 0, "fora_da_marca": 0, "erros": 0, "bloqueios": 0}
     for brand in CONFIG["brands"]:
         url = search_url(brand)
-        baseline = brand not in brand_max
+        baseline = not brand_max.get(brand)
         print(f"\n[OLX] {brand}{' (linha de base)' if baseline else ''}: {url}")
         try:
-            page = open_page(browser, url)
+            page, diag = open_olx(context, url)
             try:
                 for _ in range(OLX.get("scroll_rounds", 6)):
                     page.mouse.wheel(0, 2500)
@@ -137,6 +167,11 @@ def scan(browser, brand_max, seen, pending):
             continue
 
         print(f"  {len(cards)} anúncios na página")
+        if not cards:
+            print(
+                f"  [diagnóstico] título: {diag['title'][:80]!r} | links: {diag['links']} | "
+                f"next_data: {diag['nextData']} | texto: {diag['body'][:160]!r}"
+            )
         last_max = brand_max.get(brand, 0)
         run_max = last_max
         for card in cards:
@@ -166,7 +201,8 @@ def scan(browser, brand_max, seen, pending):
                 "location": card.get("location", ""), "found_at": now_iso(),
             }
             stats["novos"] += 1
-        new_max[brand] = run_max
+        if run_max:
+            new_max[brand] = run_max
         time.sleep(1.5)
     return new_max, stats
 
@@ -227,9 +263,19 @@ def main():
     seen_set = set(seen)
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=CONFIG.get("headless", True))
+        browser = p.chromium.launch(
+            headless=CONFIG.get("headless", True),
+            args=["--disable-blink-features=AutomationControlled"],
+        )
+        context = browser.new_context(
+            user_agent=USER_AGENT,
+            locale="pt-BR",
+            viewport={"width": 1366, "height": 900},
+            extra_http_headers={"Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8"},
+        )
+        context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         try:
-            new_max, stats = scan(browser, brand_max, seen_set, pending)
+            new_max, stats = scan(context, brand_max, seen_set, pending)
         finally:
             browser.close()
 
