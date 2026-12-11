@@ -67,7 +67,7 @@ BRAND_COLORS = {
 }
 
 BLOCK_RE = re.compile(
-    r"just a moment|access denied|verify you are human|captcha|checking your browser", re.I
+    r"just a moment|access denied|verify you are human|captcha|checking your browser|you have been blocked|attention required|acesso negado|request blocked", re.I
 )
 
 
@@ -255,7 +255,7 @@ def scan(browser, brand_max, seen, pending):
 
     for brand in CONFIG["brands"]:
         url = search_url(brand)
-        baseline = brand not in brand_max
+        baseline = not brand_max.get(brand)
         print(f"\n{brand}{' (linha de base)' if baseline else ''}: {url}")
         try:
             page = open_page(browser, url)
@@ -307,7 +307,8 @@ def scan(browser, brand_max, seen, pending):
             }
             stats["novos"] += 1
 
-        new_max[brand] = run_max
+        if run_max:
+            new_max[brand] = run_max
         time.sleep(1.0)
 
     return new_max, stats
