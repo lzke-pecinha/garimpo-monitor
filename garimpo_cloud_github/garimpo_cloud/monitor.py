@@ -1,8 +1,19 @@
+"""
+Garimpo Enjoei -> Discord (um canal/webhook por marca).
+
+Como ele evita mandar coisa antiga:
+  Todo anúncio do Enjoei tem um número no fim do link (/p/nome-do-item-156274341).
+  Esse número só cresce. O bot guarda o MAIOR número já visto em cada marca
+  (state.json) e só avisa anúncios com número MAIOR que esse, ou seja,
+  publicados depois da última rodada. Itens antigos que "reaparecem" na busca
+  são ignorados.
+"""
 import json
 import os
 import re
 import time
-import hashlib
+import unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote_plus, urlparse
 
@@ -16,7 +27,8 @@ load_dotenv(ROOT / ".env")
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 SEEN_FILE = ROOT / "seen.json"
 PENDING_FILE = ROOT / "pending_notifications.json"
-BASELINE_FILE = ROOT / "baseline_state.json"
+STATE_FILE = ROOT / "state.json"
+SEEN_LIMIT = 4000
 
 BRAND_WEBHOOK_KEYS = {
     "Enfants Riches Déprimés": "enfants_riches_deprimes",
@@ -36,120 +48,72 @@ BRAND_WEBHOOK_KEYS = {
     "Supreme": "supreme",
 }
 
+BRAND_COLORS = {
+    "Enfants Riches Déprimés": 0xC0392B,
+    "Number (N)ine": 0x5D6D7E,
+    "Hysteric Glamour": 0xE91E63,
+    "Chrome Hearts": 0xBDC3C7,
+    "Rick Owens": 0x2C2F33,
+    "Vetements": 0xF1C40F,
+    "Balenciaga": 0x34495E,
+    "Dior": 0xD4AF37,
+    "Maison Margiela": 0xF5F5F5,
+    "If Six Was Nine": 0x8E44AD,
+    "KMRii": 0x16A085,
+    "14th Addiction": 0x7F8C8D,
+    "Le Grand Bleu": 0x2980B9,
+    "Undercover": 0x27AE60,
+    "Supreme": 0xE74C3C,
+}
 
-def atomic_write_json(path, data):
-    temp_path = path.with_suffix(path.suffix + ".tmp")
-    temp_path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2),
-        encoding="utf-8"
-    )
-    temp_path.replace(path)
+BLOCK_RE = re.compile(
+    r"just a moment|access denied|verify you are human|captcha|checking your browser", re.I
+)
 
 
-def load_seen():
-    if not SEEN_FILE.exists():
-        return set()
+# ---------------------------------------------------------------- utilidades
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def load_json(path, default):
+    if not path.exists():
+        return default
     try:
-        data = json.loads(SEEN_FILE.read_text(encoding="utf-8"))
-        return set(data) if isinstance(data, list) else set()
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, type(default)) else default
     except Exception:
-        print("AVISO: não foi possível ler seen.json; o histórico foi iniciado vazio.")
-        return set()
+        print(f"AVISO: não foi possível ler {path.name}; usando vazio.")
+        return default
 
 
-def save_seen(seen):
-    atomic_write_json(SEEN_FILE, sorted(seen))
+def save_json(path, data):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
 
 
-def load_pending():
-    if not PENDING_FILE.exists():
-        return {}
-    try:
-        data = json.loads(PENDING_FILE.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        print("AVISO: não foi possível ler pending_notifications.json.")
-        return {}
+def norm(text):
+    text = unicodedata.normalize("NFKD", text or "")
+    text = "".join(c for c in text if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
-def save_pending(pending):
-    atomic_write_json(PENDING_FILE, pending)
+def brand_terms(brand):
+    aliases = CONFIG.get("brand_aliases", {}).get(brand, [])
+    return {t for t in [norm(brand)] + [norm(a) for a in aliases] if t}
 
 
-def baseline_is_complete():
-    if not BASELINE_FILE.exists():
-        return False
-    try:
-        data = json.loads(BASELINE_FILE.read_text(encoding="utf-8"))
-        return data.get("complete") is True
-    except Exception:
-        return False
-
-
-def save_baseline_state(complete, searches_completed=0, search_errors=0):
-    atomic_write_json(
-        BASELINE_FILE,
-        {
-            "complete": bool(complete),
-            "searches_completed": searches_completed,
-            "search_errors": search_errors,
-            "note": "Anúncios visíveis durante a linha de base são ignorados, sem notificação."
-        }
-    )
-
-
-def load_webhooks():
-    raw = os.getenv("DISCORD_WEBHOOKS_JSON", "").strip()
-    if not raw:
-        raise RuntimeError(
-            "A Secret DISCORD_WEBHOOKS_JSON não foi encontrada nos Secrets do GitHub."
-        )
-
-    try:
-        mapping = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise RuntimeError(
-            "DISCORD_WEBHOOKS_JSON não contém um JSON válido. Confira aspas e vírgulas."
-        ) from exc
-
-    if not isinstance(mapping, dict):
-        raise RuntimeError("DISCORD_WEBHOOKS_JSON precisa ser um objeto JSON.")
-
-    required_keys = {
-        BRAND_WEBHOOK_KEYS[brand]
-        for brand in CONFIG["brands"]
-        if brand in BRAND_WEBHOOK_KEYS
-    }
-    missing = sorted(required_keys - set(mapping.keys()))
-    if missing:
-        raise RuntimeError(
-            "Faltam webhooks no DISCORD_WEBHOOKS_JSON para estas chaves: "
-            + ", ".join(missing)
-        )
-
-    validated = {}
-    for key in required_keys:
-        webhook = mapping.get(key)
-        if not isinstance(webhook, str) or not webhook.strip():
-            raise RuntimeError(f"O webhook da chave {key} está vazio ou inválido.")
-
-        parsed = urlparse(webhook.strip())
-        if (
-            parsed.scheme != "https"
-            or parsed.hostname not in ("discord.com", "discordapp.com")
-            or not parsed.path.startswith("/api/webhooks/")
-        ):
-            raise RuntimeError(
-                f"O valor da chave {key} não parece ser uma URL válida de webhook do Discord."
-            )
-        validated[key] = webhook.strip()
-
-    return validated
+def matches_brand(brand, text):
+    if not CONFIG.get("require_brand_in_title", True):
+        return True
+    padded = f" {norm(text)} "
+    return any(f" {term} " in padded for term in brand_terms(brand))
 
 
 def price_from_text(text):
-    matches = re.findall(r"R\$\s*([\d\.]+(?:,\d{2})?)", text, re.I)
-    for raw in matches:
+    for raw in re.findall(r"R\$\s*([\d\.]+(?:,\d{1,2})?)", text or "", re.I):
         try:
             value = float(raw.replace(".", "").replace(",", "."))
             if value > 0:
@@ -159,349 +123,350 @@ def price_from_text(text):
     return None
 
 
-def search_url(site, brand):
-    q = quote_plus(brand)
-    if site == "enjoei":
-        return f"https://www.enjoei.com.br/s?q={q}&pl={CONFIG['max_price']}"
-    raise ValueError(f"Site não configurado para busca: {site}")
+def format_price(value):
+    return f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def extract_cards(page, site):
-    """Extrai cartões candidatos sem abrir os anúncios."""
-    js = r"""
-    (site) => {
-      const out = [];
-      const seen = new Set();
-      const clean = (value) => (value || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-      const add = (url, node, titleNode) => {
-        if (!url || seen.has(url)) return;
-        let absolute;
-        try { absolute = new URL(url, location.href).href; } catch (_) { return; }
-        const host = new URL(absolute).hostname;
-        if (site === 'enjoei' && !/(^|\.)enjoei\.com\.br$/i.test(host)) return;
-        if (absolute === location.href || /\/(s|brasil)\?/.test(absolute)) return;
-        const text = clean(node && (node.innerText || node.textContent));
-        if (text.length < 8 || !/R\$\s*[\d.]+/.test(text)) return;
-        const title = clean(titleNode && (titleNode.innerText || titleNode.textContent));
-        const img = node && node.querySelector('img');
-        const image = img ? (img.currentSrc || img.src || img.getAttribute('data-src') || img.getAttribute('data-lazy-src') || '') : '';
-        seen.add(absolute);
-        out.push({url: absolute, text: title ? title + ' | ' + text : text, image});
-      };
+def clean_title(title):
+    title = re.sub(r"\s+", " ", title or "").strip()
+    title = re.sub(r"\s*[|\-–]\s*enjoei.*$", "", title, flags=re.I)
+    return title[:200]
 
-      for (const a of document.querySelectorAll('a[href]')) {
-        const href = a.href || '';
-        if (!href) continue;
-        let host = '';
-        try { host = new URL(href).hostname; } catch (_) { continue; }
-        if (site === 'enjoei' && !/(^|\.)enjoei\.com\.br$/i.test(host)) continue;
 
-        let node = a;
-        let best = null;
-        for (let i = 0; i < 10 && node; i++, node = node.parentElement) {
-          const t = clean(node.innerText || node.textContent);
-          if (t.length >= 8 && t.length <= 1400 && /R\$\s*[\d.]+/.test(t)) {
-            best = node;
-            if (node.querySelector('img') || i >= 3) break;
-          }
-        }
-        if (!best) continue;
-        const titleNode = best.querySelector('[data-testid*="title"], h2, h3');
-        add(href, best, titleNode);
-      }
-      return out;
-    }
-    """
+def search_url(brand):
+    url = f"https://www.enjoei.com.br/s?q={quote_plus(brand)}&pl={CONFIG['max_price']}"
+    extra = CONFIG.get("search_extra_params", "").strip().lstrip("&")
+    return f"{url}&{extra}" if extra else url
+
+
+# ---------------------------------------------------------------- webhooks
+
+def load_webhooks():
+    raw = os.getenv("DISCORD_WEBHOOKS_JSON", "").strip()
+    if not raw:
+        raise RuntimeError("A Secret DISCORD_WEBHOOKS_JSON não foi encontrada.")
     try:
-        return page.evaluate(js, site)[:CONFIG.get("max_cards_per_search", 80)]
-    except Exception as exc:
-        print(f"  Falha ao extrair cartões: {type(exc).__name__}")
-        return []
+        mapping = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("DISCORD_WEBHOOKS_JSON não é um JSON válido. Confira aspas e vírgulas.") from exc
+    if not isinstance(mapping, dict):
+        raise RuntimeError("DISCORD_WEBHOOKS_JSON precisa ser um objeto JSON { }.")
+
+    webhooks = {}
+    for brand in CONFIG["brands"]:
+        key = BRAND_WEBHOOK_KEYS.get(brand)
+        if not key:
+            raise RuntimeError(f"A marca {brand} não tem chave em BRAND_WEBHOOK_KEYS.")
+        url = (mapping.get(key) or "").strip()
+        parsed = urlparse(url)
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in ("discord.com", "discordapp.com")
+            or not parsed.path.startswith("/api/webhooks/")
+        ):
+            raise RuntimeError(f"Webhook ausente ou inválido para a chave '{key}'.")
+        webhooks[brand] = url
+    return webhooks
 
 
-def stable_id(site, url):
-    # Ignora parâmetros de rastreamento para que o mesmo anúncio não seja duplicado.
-    canonical_url = url.split("?", 1)[0].rstrip("/")
-    return hashlib.sha256(
-        (site + "|" + canonical_url).encode("utf-8")
-    ).hexdigest()
+# ---------------------------------------------------------------- navegador
 
+# Só aceita links de PRODUTO (/p/nome-123456). Links de perfil (/@vendedor),
+# lojas e categorias são descartados.
+EXTRACT_JS = r"""
+(maxCards) => {
+  const clean = v => (v || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  const idOf = href => { const m = (href || '').match(/\/p\/[^/?#]+-(\d+)(?:[/?#]|$)/); return m ? m[1] : null; };
+  const pickImg = img => {
+    if (!img) return '';
+    const list = [];
+    const ss = img.getAttribute('srcset') || img.getAttribute('data-srcset');
+    if (ss) { const parts = ss.split(',').map(s => s.trim().split(' ')[0]).filter(Boolean); if (parts.length) list.push(parts[parts.length - 1]); }
+    list.push(img.currentSrc, img.src, img.getAttribute('data-src'), img.getAttribute('data-lazy-src'));
+    for (const c of list) { if (c && /^https?:\/\//.test(c)) return c; }
+    return '';
+  };
+  const out = [], seen = new Set();
+  for (const a of document.querySelectorAll('a[href*="/p/"]')) {
+    let url;
+    try { url = new URL(a.getAttribute('href'), location.href); } catch (_) { continue; }
+    if (!/(^|\.)enjoei\.com\.br$/i.test(url.hostname)) continue;
+    const id = idOf(url.pathname);
+    if (!id || seen.has(id)) continue;
+
+    // sobe até o "cartão" do produto, sem engolir a grade inteira
+    let node = a, card = null;
+    for (let i = 0; i < 8 && node; i++, node = node.parentElement) {
+      const ids = new Set([...node.querySelectorAll('a[href*="/p/"]')].map(x => idOf(x.getAttribute('href'))).filter(Boolean));
+      if (ids.size > 1) break;
+      card = node;
+      if (/R\$\s*[\d.]/.test(clean(node.innerText)) && node.querySelector('img')) break;
+    }
+    if (!card) continue;
+    const text = clean(card.innerText);
+    if (!/R\$\s*[\d.]/.test(text)) continue;
+
+    const titleNode = card.querySelector('[data-testid*="title"], h2, h3');
+    const img = a.querySelector('img') || card.querySelector('img');
+    seen.add(id);
+    out.push({
+      id, url: url.origin + url.pathname, text,
+      title: clean(titleNode && titleNode.innerText) || clean(a.getAttribute('title')) || clean(img && img.alt),
+      image: pickImg(img),
+    });
+    if (out.length >= maxCards) break;
+  }
+  return out;
+}
+"""
+
+DETAIL_JS = r"""
+() => {
+  const meta = p => { const el = document.querySelector(`meta[property="${p}"], meta[name="${p}"]`); return el ? (el.content || '') : ''; };
+  return {
+    title: meta('og:title'),
+    image: meta('og:image'),
+    price: meta('product:price:amount') || meta('og:price:amount'),
+    text: ((document.body && document.body.innerText) || '').slice(0, 3000),
+  };
+}
+"""
+
+
+def open_page(browser, url):
+    page = browser.new_page(viewport={"width": 1440, "height": 1000}, locale="pt-BR")
+    page.goto(url, wait_until="domcontentloaded", timeout=60000)
+    try:
+        page.wait_for_load_state("networkidle", timeout=12000)
+    except PlaywrightTimeoutError:
+        pass
+    page.wait_for_timeout(1500)
+    head = page.evaluate("() => (document.title || '') + ' ' + ((document.body && document.body.innerText) || '').slice(0, 600)")
+    if BLOCK_RE.search(head):
+        page.close()
+        raise RuntimeError("O Enjoei mostrou uma tela de bloqueio/verificação.")
+    return page
+
+
+def scan(browser, brand_max, seen, pending):
+    """Busca cada marca. Retorna os novos máximos por marca e estatísticas."""
+    new_max = dict(brand_max)
+    stats = {"novos": 0, "antigos_ignorados": 0, "fora_da_marca": 0, "erros": 0}
+
+    for brand in CONFIG["brands"]:
+        url = search_url(brand)
+        baseline = brand not in brand_max
+        print(f"\n{brand}{' (linha de base)' if baseline else ''}: {url}")
+        try:
+            page = open_page(browser, url)
+            try:
+                for _ in range(CONFIG.get("scroll_rounds", 4)):  # carrega as fotos (lazy load)
+                    page.mouse.wheel(0, 2500)
+                    page.wait_for_timeout(700)
+                cards = page.evaluate(EXTRACT_JS, CONFIG.get("max_cards_per_search", 80))
+            finally:
+                page.close()
+        except Exception as exc:
+            stats["erros"] += 1
+            print(f"  Erro: {type(exc).__name__}: {exc}")
+            continue
+
+        print(f"  {len(cards)} produtos na página")
+        last_max = brand_max.get(brand, 0)
+        run_max = last_max
+
+        for card in cards:
+            pid = int(card["id"])
+            run_max = max(run_max, pid)
+            if baseline:
+                continue
+            if pid <= last_max:
+                stats["antigos_ignorados"] += 1
+                continue
+
+            price = price_from_text(card["text"])
+            if price is None or price > CONFIG["max_price"]:
+                continue
+            if not matches_brand(brand, f'{card["title"]} {card["text"]}'):
+                stats["fora_da_marca"] += 1
+                continue
+
+            item_id = f"enjoei-{pid}"
+            if item_id in seen or item_id in pending:
+                continue
+            title = card["title"] or card["text"].split("R$")[0]
+            pending[item_id] = {
+                "brand": brand,
+                "product_id": pid,
+                "title": clean_title(title),
+                "price": price,
+                "url": card["url"],
+                "image": card.get("image", ""),
+                "found_at": now_iso(),
+                "detailed": False,
+            }
+            stats["novos"] += 1
+
+        new_max[brand] = run_max
+        time.sleep(1.0)
+
+    return new_max, stats
+
+
+def enrich(browser, pending):
+    """Abre a página de cada anúncio novo para pegar foto grande, título limpo e preço certo."""
+    todo = [k for k, v in pending.items() if not v.get("detailed")][: CONFIG.get("max_details_per_run", 40)]
+    for item_id in todo:
+        item = pending[item_id]
+        try:
+            page = open_page(browser, item["url"])
+            try:
+                info = page.evaluate(DETAIL_JS)
+            finally:
+                page.close()
+        except Exception as exc:
+            print(f"  Detalhe falhou ({item['url']}): {type(exc).__name__}")
+            item["detailed"] = True
+            continue
+
+        if info.get("image", "").startswith("http"):
+            item["image"] = info["image"]
+        if info.get("title"):
+            item["title"] = clean_title(info["title"])
+        price = None
+        try:
+            price = float(str(info.get("price") or "").replace(",", ".")) or None
+        except ValueError:
+            pass
+        price = price or price_from_text(info.get("text", ""))
+        if price:
+            item["price"] = price
+        item["detailed"] = True
+
+        if item["price"] > CONFIG["max_price"]:
+            print(f"  Removido (preço real R$ {format_price(item['price'])}): {item['title']}")
+            pending.pop(item_id, None)
+        time.sleep(0.5)
+
+
+# ---------------------------------------------------------------- Discord
 
 def make_embed(item):
-    price = f'{item["price"]:,.2f}'.replace(",", "X").replace(".", ",").replace("X", ".")
+    brand = item["brand"]
     embed = {
-        "title": (item.get("title") or "Novo anúncio encontrado")[:250],
+        "author": {"name": f"✦ {brand}"},
+        "title": item.get("title") or "Novo anúncio",
         "url": item["url"],
-        "description": (
-            f'**Preço:** R$ {price}'
-            f'\n**Marca pesquisada:** {item["brand"]}'
-            f'\n**Site:** {item["site"].upper()}'
-        ),
-        "color": 5793266
+        "color": BRAND_COLORS.get(brand, 0x5865F2),
+        "fields": [
+            {"name": "Preço", "value": f"**R$ {format_price(item['price'])}**", "inline": True},
+            {"name": "Link", "value": f"[Abrir no Enjoei]({item['url']})", "inline": True},
+        ],
+        "footer": {"text": "Garimpo • Enjoei"},
     }
-    image = item.get("image", "")
-    if isinstance(image, str) and image.startswith(("https://", "http://")):
-        embed["thumbnail"] = {"url": image}
+    if item.get("found_at"):
+        embed["timestamp"] = item["found_at"]
+    image = item.get("image") or ""
+    if image.startswith("http"):
+        embed["image"] = {"url": image}
     return embed
 
 
-def retry_after_seconds(response):
-    wait_values = [response.headers.get("Retry-After")]
+def retry_after(response):
     try:
         body = response.json()
-        if isinstance(body, dict):
-            wait_values.insert(0, body.get("retry_after"))
-    except ValueError:
+        if isinstance(body, dict) and body.get("retry_after") is not None:
+            return max(0.5, float(body["retry_after"]))
+    except (ValueError, TypeError):
         pass
+    try:
+        return max(0.5, float(response.headers.get("Retry-After", 2)))
+    except (TypeError, ValueError):
+        return 2.0
 
-    for value in wait_values:
-        if value is None:
-            continue
+
+def send_batch(brand, webhook, items):
+    payload = {"embeds": [make_embed(i) for i in items], "allowed_mentions": {"parse": []}}
+    for attempt in range(1, 7):
         try:
-            return max(0.5, float(value))
-        except (TypeError, ValueError):
-            continue
-    return 2.0
-
-
-def send_discord_batch(brand, webhook, items, last_sent):
-    """Envia até 10 embeds por chamada e respeita o retry_after do Discord."""
-    wait_since_last = 1.0 - (time.monotonic() - last_sent.get(brand, 0))
-    if wait_since_last > 0:
-        time.sleep(wait_since_last)
-
-    payload = {
-        "embeds": [make_embed(item) for item in items],
-        "allowed_mentions": {"parse": []}
-    }
-
-    for attempt in range(1, 9):
-        try:
-            response = requests.post(webhook, json=payload, timeout=30)
-            last_sent[brand] = time.monotonic()
-
-            if 200 <= response.status_code < 300:
-                print(f"  Discord confirmou {len(items)} anúncio(s) para {brand}.")
-                return True
-
-            if response.status_code == 429:
-                wait_seconds = retry_after_seconds(response) + 0.25
-                print(
-                    f"  Limite 429 para {brand}; aguardando "
-                    f"{wait_seconds:.1f}s (tentativa {attempt}/8)."
-                )
-                time.sleep(wait_seconds)
-                continue
-
-            if response.status_code >= 500 and attempt < 5:
-                wait_seconds = min(2 ** attempt, 20)
-                print(
-                    f"  Discord retornou {response.status_code} para {brand}; "
-                    f"nova tentativa em {wait_seconds}s."
-                )
-                time.sleep(wait_seconds)
-                continue
-
-            print(
-                f"  Falha permanente/HTTP {response.status_code} para {brand}. "
-                "Os anúncios permanecerão pendentes."
-            )
-            return False
-
+            r = requests.post(webhook, json=payload, timeout=30)
         except requests.RequestException as exc:
-            if attempt >= 5:
-                print(
-                    f"  Falha de conexão com Discord para {brand}: "
-                    f"{type(exc).__name__}. Anúncios permanecerão pendentes."
-                )
-                return False
-            wait_seconds = min(2 ** attempt, 20)
-            print(
-                f"  Erro de conexão para {brand}; nova tentativa em {wait_seconds}s."
-            )
-            time.sleep(wait_seconds)
-
-    print(f"  Não foi possível enviar o lote de {brand}; ele continuará pendente.")
-    return False
-
-
-def scan_once(browser, seen, pending, baseline_mode):
-    baseline_added = 0
-    new_candidates = 0
-    search_errors = 0
-    searches_completed = 0
-    observed_this_run = set()
-
-    for site in CONFIG["sites"]:
-        for brand in CONFIG["brands"]:
-            url = search_url(site, brand)
-            print(f"Buscando {brand} em {site}: {url}")
-            page = browser.new_page(
-                viewport={"width": 1440, "height": 1000},
-                locale="pt-BR"
-            )
-            try:
-                page.goto(url, wait_until="domcontentloaded", timeout=60000)
-                try:
-                    page.wait_for_load_state("networkidle", timeout=12000)
-                except PlaywrightTimeoutError:
-                    pass
-                page.wait_for_timeout(2500)
-
-                diagnostics = page.evaluate(
-                    """() => ({
-                        title: document.title || "",
-                        text: (document.body && document.body.innerText || "").slice(0, 700)
-                    })"""
-                )
-                challenge_text = (diagnostics["title"] + " " + diagnostics["text"]).lower()
-                if re.search(
-                    r"just a moment|access denied|verify you are human|captcha|checking your browser",
-                    challenge_text
-                ):
-                    raise RuntimeError("O Enjoei apresentou uma tela de bloqueio/verificação.")
-
-                cards = extract_cards(page, site)
-                searches_completed += 1
-                print(f"  {len(cards)} cartões candidatos")
-
-                for card in cards:
-                    price = price_from_text(card["text"])
-                    if price is None or price > CONFIG["max_price"]:
-                        continue
-
-                    item_id = stable_id(site, card["url"])
-                    if item_id in observed_this_run:
-                        continue
-                    observed_this_run.add(item_id)
-
-                    if baseline_mode:
-                        if item_id not in seen:
-                            seen.add(item_id)
-                            baseline_added += 1
-                        continue
-
-                    if item_id in seen or item_id in pending:
-                        continue
-
-                    item = {
-                        "site": site,
-                        "brand": brand,
-                        "title": card["text"][:250],
-                        "price": price,
-                        "url": card["url"],
-                        "image": card.get("image", "")
-                    }
-                    pending[item_id] = item
-                    new_candidates += 1
-
-            except Exception as exc:
-                search_errors += 1
-                print(f"  Erro na busca de {brand}: {type(exc).__name__}: {exc}")
-            finally:
-                page.close()
-
-            time.sleep(1.0)
-
-    return baseline_added, new_candidates, searches_completed, search_errors
+            print(f"  Conexão falhou ({brand}): {type(exc).__name__}")
+            time.sleep(min(2 ** attempt, 20))
+            continue
+        if 200 <= r.status_code < 300:
+            print(f"  ✓ {len(items)} enviado(s) para {brand}")
+            return "ok"
+        if r.status_code == 429:
+            time.sleep(retry_after(r) + 0.25)
+            continue
+        if r.status_code >= 500:
+            time.sleep(min(2 ** attempt, 20))
+            continue
+        print(f"  ✗ {brand}: HTTP {r.status_code} {r.text[:200]}")
+        # 404 = webhook apagado; 400 = conteúdo recusado. Não adianta repetir.
+        return "drop" if r.status_code in (400, 404) else "retry"
+    return "retry"
 
 
-def deliver_pending(seen, pending, webhooks):
-    last_sent = {}
-    delivered = 0
-    failed_batches = 0
-
+def deliver(seen, pending, webhooks):
+    sent = 0
     for brand in CONFIG["brands"]:
-        webhook_key = BRAND_WEBHOOK_KEYS[brand]
-        webhook = webhooks[webhook_key]
-        brand_ids = [
-            item_id for item_id, item in pending.items()
-            if item.get("brand") == brand
-        ]
+        ids = sorted(
+            (k for k, v in pending.items() if v.get("brand") == brand),
+            key=lambda k: pending[k].get("product_id", 0),
+        )
+        for start in range(0, len(ids), CONFIG.get("discord_batch_size", 10)):
+            batch = ids[start:start + CONFIG.get("discord_batch_size", 10)]
+            result = send_batch(brand, webhooks[brand], [pending[k] for k in batch])
+            if result in ("ok", "drop"):
+                for k in batch:
+                    seen.append(k)
+                    pending.pop(k, None)
+                if result == "ok":
+                    sent += len(batch)
+            time.sleep(1.0)
+    return sent
 
-        for start in range(0, len(brand_ids), 10):
-            batch_ids = brand_ids[start:start + 10]
-            batch_items = [pending[item_id] for item_id in batch_ids]
 
-            if send_discord_batch(brand, webhook, batch_items, last_sent):
-                for item_id in batch_ids:
-                    seen.add(item_id)
-                    pending.pop(item_id, None)
-                    delivered += 1
-
-                # Grava a confirmação do Discord no estado local imediatamente.
-                save_seen(seen)
-                save_pending(pending)
-            else:
-                failed_batches += 1
-
-    return delivered, failed_batches
-
+# ---------------------------------------------------------------- principal
 
 def main():
     webhooks = load_webhooks()
-    missing_brands = [
-        brand for brand in CONFIG["brands"]
-        if brand not in BRAND_WEBHOOK_KEYS
-    ]
-    if missing_brands:
-        raise RuntimeError(
-            "Há marcas sem mapeamento de webhook: " + ", ".join(missing_brands)
-        )
+    state = load_json(STATE_FILE, {})
+    brand_max = state.get("brand_max_ids", {})
+    seen = load_json(SEEN_FILE, [])
+    seen = [s for s in seen if isinstance(s, str) and s.startswith("enjoei-")]
+    pending = load_json(PENDING_FILE, {})
 
-    seen = load_seen()
-    pending = load_pending()
-    baseline_mode = not baseline_is_complete()
+    if not state:
+        # Primeira rodada desta versão: descarta a fila antiga (eram itens velhos).
+        print("Primeira rodada da versão nova: limpando fila antiga e criando linha de base.")
+        pending = {}
 
-    print("Garimpo iniciado. Execução única acionada pelo cron-job.org.")
-    print(f"Marcas configuradas: {len(CONFIG['brands'])}")
-    print(f"Anúncios já registrados: {len(seen)}")
-    print(f"Anúncios pendentes de envio: {len(pending)}")
+    seen_set = set(seen)
+    print(f"Marcas: {len(CONFIG['brands'])} | pendentes: {len(pending)}")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(headless=CONFIG.get("headless", True))
         try:
-            baseline_added, new_candidates, searches_completed, search_errors = scan_once(
-                browser, seen, pending, baseline_mode
-            )
+            new_max, stats = scan(browser, brand_max, seen_set, pending)
+            enrich(browser, pending)
         finally:
             browser.close()
 
-    save_seen(seen)
-    save_pending(pending)
+    sent = deliver(seen, pending, webhooks) if pending else 0
 
-    if baseline_mode:
-        complete = search_errors == 0 and searches_completed == (
-            len(CONFIG["sites"]) * len(CONFIG["brands"])
-        )
-        save_baseline_state(
-            complete,
-            searches_completed=searches_completed,
-            search_errors=search_errors
-        )
-        if complete:
-            print(
-                f"LINHA DE BASE CONCLUÍDA: {baseline_added} anúncios atuais "
-                "foram registrados sem enviar notificações."
-            )
-            print("A partir da próxima rodada, somente anúncios novos serão notificados.")
-        else:
-            print(
-                "LINHA DE BASE INCOMPLETA: houve falha em uma ou mais buscas. "
-                "Nenhuma notificação foi enviada; a linha de base será repetida."
-            )
-        return
+    save_json(STATE_FILE, {"brand_max_ids": new_max, "updated_at": now_iso()})
+    save_json(PENDING_FILE, pending)
+    save_json(SEEN_FILE, seen[-SEEN_LIMIT:])
 
-    delivered, failed_batches = deliver_pending(seen, pending, webhooks)
-    save_seen(seen)
-    save_pending(pending)
-
-    print(f"Novos anúncios candidatos nesta rodada: {new_candidates}")
-    print(f"Notificações confirmadas pelo Discord nesta rodada: {delivered}")
-    print(f"Lotes com falha: {failed_batches}")
-    print(f"Anúncios que continuam pendentes: {len(pending)}")
-    print(f"Buscas concluídas: {searches_completed}; buscas com erro: {search_errors}")
-    print("Fim da rodada.")
+    print(
+        f"\nResumo: {stats['novos']} novos | {sent} enviados | "
+        f"{stats['antigos_ignorados']} antigos ignorados | "
+        f"{stats['fora_da_marca']} fora da marca | {stats['erros']} buscas com erro | "
+        f"{len(pending)} ainda na fila"
+    )
 
 
 if __name__ == "__main__":
