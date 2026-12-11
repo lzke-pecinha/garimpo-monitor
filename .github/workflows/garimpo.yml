@@ -1,6 +1,4 @@
-
-
-name: Garimpo a cada 15 minutos
+ name: Garimpo a cada 15 minutos
 
 on:
   workflow_dispatch:
@@ -38,15 +36,17 @@ jobs:
 
       - name: Executar monitor
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOKS_JSON: ${{ secrets.DISCORD_WEBHOOKS_JSON }}
         run: python garimpo_cloud_github/garimpo_cloud/monitor.py
 
-      - name: Salvar historico de anuncios
+      - name: Salvar historico e fila de notificacoes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add garimpo_cloud_github/garimpo_cloud/seen.json
+          git add garimpo_cloud_github/garimpo_cloud/pending_notifications.json
+          git add garimpo_cloud_github/garimpo_cloud/baseline_state.json
           if ! git diff --cached --quiet; then
-            git commit -m "Atualiza historico de anuncios"
+            git commit -m "Atualiza historico e fila do garimpo"
             git push
           fi
