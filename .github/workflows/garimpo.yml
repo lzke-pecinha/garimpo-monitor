@@ -1,4 +1,4 @@
- name: Garimpo a cada 15 minutos
+name: Garimpo a cada 15 minutos
 
 on:
   workflow_dispatch:
