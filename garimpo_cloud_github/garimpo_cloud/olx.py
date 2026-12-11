@@ -26,6 +26,27 @@ PENDING_FILE = ROOT / "olx_pending.json"
 SEEN_FILE = ROOT / "olx_seen.json"
 SEEN_LIMIT = 4000
 OLX_COLOR = 0x6E0AD6
+RULE_VERSION = "date_v2"
+
+TODAY_RE = re.compile(r"\bHoje,?\s*\d{1,2}:\d{2}", re.I)
+OTHER_DATE_RE = re.compile(
+    r"\bOntem,?\s*\d{1,2}:\d{2}|\b\d{1,2}\s+(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\b", re.I
+)
+
+
+def recency(card):
+    """True = publicado/renovado hoje; False = mais antigo; None = a página não mostrou data."""
+    text = card.get("text") or ""
+    if TODAY_RE.search(text):
+        return True
+    if OTHER_DATE_RE.search(text):
+        return False
+    stamp = card.get("date")
+    if isinstance(stamp, (int, float)) and stamp > 0:
+        stamp = stamp / 1000 if stamp > 1e11 else stamp
+        return (time.time() - stamp) < 86400
+    return None
+
 
 # 1) tenta ler os dados que a própria página traz (__NEXT_DATA__)
 # 2) se não achar, lê os cartões da página
@@ -167,8 +188,9 @@ def load_webhook():
     return url
 
 
-def scan(context, brand_max, seen, pending):
+def scan(context, brand_max, seen, pending, seed_mode):
     new_max = dict(brand_max)
+    seeded = []
     stats = {"novos": 0, "antigos_ignorados": 0, "fora_da_marca": 0, "erros": 0, "bloqueios": 0}
     for brand in CONFIG["brands"]:
         url = search_url(brand)
@@ -201,15 +223,26 @@ def scan(context, brand_max, seen, pending):
             )
         last_max = brand_max.get(brand, 0)
         run_max = last_max
+        if cards:
+            marks = [recency(c) for c in cards]
+            print(f"  datas lidas: {marks.count(True)} de hoje | {marks.count(False)} antigas | {marks.count(None)} sem data")
         for card in cards:
             try:
                 pid = int(card["id"])
             except (TypeError, ValueError):
                 continue
             run_max = max(run_max, pid)
-            if baseline:
+            rec = recency(card)
+            item_id = f"olx-{pid}"
+            if baseline or seed_mode:
+                # rodada quieta: só anota o que já está na página para não repetir depois
+                if rec is True and item_id not in seen:
+                    seen.add(item_id)
+                    seeded.append(item_id)
                 continue
-            if pid <= last_max:
+            # vale se foi publicado/renovado HOJE (inclui anúncio antigo que o vendedor renovou);
+            # sem data na página, cai na regra do número do anúncio
+            if not (rec is True or (rec is None and pid > last_max)):
                 stats["antigos_ignorados"] += 1
                 continue
             price = price_from_text(card.get("price") or card.get("text"))
@@ -218,7 +251,6 @@ def scan(context, brand_max, seen, pending):
             if not matches_brand(brand, f'{card["title"]} {card["text"]}'):
                 stats["fora_da_marca"] += 1
                 continue
-            item_id = f"olx-{pid}"
             if item_id in seen or item_id in pending:
                 continue
             pending[item_id] = {
@@ -231,7 +263,7 @@ def scan(context, brand_max, seen, pending):
         if run_max:
             new_max[brand] = run_max
         time.sleep(1.0)
-    return new_max, stats
+    return new_max, stats, seeded
 
 
 def make_embed(item):
@@ -288,6 +320,10 @@ def main():
     seen = load_json(SEEN_FILE, [])
     pending = load_json(PENDING_FILE, {})
     seen_set = set(seen)
+    seed_mode = state.get("rule") != RULE_VERSION
+    if seed_mode:
+        print("Regra nova (data de hoje): rodada quieta para anotar o que já existe.")
+        pending = {}
 
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -302,10 +338,11 @@ def main():
         )
         context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         try:
-            new_max, stats = scan(context, brand_max, seen_set, pending)
+            new_max, stats, seeded = scan(context, brand_max, seen_set, pending, seed_mode)
         finally:
             browser.close()
 
+    seen.extend(seeded)
     sent = 0
     ids = sorted(pending, key=lambda k: pending[k].get("product_id", 0))
     size = CONFIG.get("discord_batch_size", 10)
@@ -319,7 +356,7 @@ def main():
             sent += len(batch) if result == "ok" else 0
         time.sleep(1.0)
 
-    save_json(STATE_FILE, {"brand_max_ids": new_max, "updated_at": now_iso()})
+    save_json(STATE_FILE, {"brand_max_ids": new_max, "rule": RULE_VERSION, "updated_at": now_iso()})
     save_json(PENDING_FILE, pending)
     save_json(SEEN_FILE, seen[-SEEN_LIMIT:])
     print(
