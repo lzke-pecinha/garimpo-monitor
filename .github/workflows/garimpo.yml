@@ -37,13 +37,15 @@ jobs:
       - name: Executar monitor
         env:
           DISCORD_WEBHOOKS_JSON: ${{ secrets.DISCORD_WEBHOOKS_JSON }}
+          DISCORD_WEBHOOK_ALERTS: ${{ secrets.DISCORD_WEBHOOK_ALERTS }}
         run: python garimpo_cloud_github/garimpo_cloud/monitor.py
 
+      # roda mesmo se o Enjoei falhar; só fica vermelho quando há alerta ativo
       - name: Executar OLX
         if: always()
-        continue-on-error: true
         env:
           DISCORD_WEBHOOK_OLX: ${{ secrets.DISCORD_WEBHOOK_OLX }}
+          DISCORD_WEBHOOK_ALERTS: ${{ secrets.DISCORD_WEBHOOK_ALERTS }}
         run: python garimpo_cloud_github/garimpo_cloud/olx.py
 
       - name: Salvar estado
@@ -55,6 +57,7 @@ jobs:
           for f in state.json seen.json pending_notifications.json olx_state.json olx_seen.json olx_pending.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if ! git diff --cached --quiet; then
             git commit -m "Atualiza estado do garimpo"
-            git pull --rebase -X ours || true
+            # numa rebase, "theirs" = o commit desta rodada: em conflito, vale o estado novo
+            git pull --rebase -X theirs
             git push
           fi
