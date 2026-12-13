@@ -4,20 +4,18 @@ Garimpo OLX -> Discord (um canal só para a OLX, Brasil inteiro).
 Usa a mesma ideia do monitor do Enjoei: cada anúncio da OLX tem um número
 no fim do link (...-1234567890). O bot guarda o maior número visto em cada
 marca (olx_state.json) e só envia anúncios com número maior, ou seja, novos.
+Quando a página mostra a data, vale a data: anúncio publicado/renovado hoje.
 """
-import json
 import os
 import re
 import time
-from datetime import datetime, timezone
-from urllib.parse import quote_plus, urlparse
+from urllib.parse import quote_plus
 
-import requests
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
 from monitor import (
-    CONFIG, ROOT, BLOCK_RE, load_json, save_json, matches_brand, price_from_text,
-    format_price, clean_title, retry_after, now_iso,
+    CONFIG, ROOT, BLOCK_RE, load_json, save_json, matches_brand, price_from_text, card_price,
+    format_price, clean_title, now_iso, valid_webhook, deliver_queue, check_health,
 )
 
 OLX = CONFIG.get("olx", {})
@@ -182,8 +180,7 @@ def search_url(brand):
 
 def load_webhook():
     url = os.getenv("DISCORD_WEBHOOK_OLX", "").strip()
-    p = urlparse(url)
-    if p.scheme != "https" or p.hostname not in ("discord.com", "discordapp.com") or not p.path.startswith("/api/webhooks/"):
+    if not valid_webhook(url):
         raise RuntimeError("A Secret DISCORD_WEBHOOK_OLX está ausente ou inválida.")
     return url
 
@@ -191,7 +188,7 @@ def load_webhook():
 def scan(context, brand_max, seen, pending, seed_mode):
     new_max = dict(brand_max)
     seeded = []
-    stats = {"novos": 0, "antigos_ignorados": 0, "fora_da_marca": 0, "erros": 0, "bloqueios": 0}
+    stats = {"novos": 0, "antigos_ignorados": 0, "fora_da_marca": 0, "erros": 0, "bloqueios": 0, "cartoes": 0}
     for brand in CONFIG["brands"]:
         url = search_url(brand)
         baseline = not brand_max.get(brand)
@@ -214,6 +211,7 @@ def scan(context, brand_max, seen, pending, seed_mode):
             continue
 
         print(f"  {len(cards)} anúncios na página")
+        stats["cartoes"] += len(cards)
         if len(cards) < 8 and diag.get("adLinks"):
             print(f"  [diagnóstico] links de anúncio: {diag['adLinks']} | cartões: {diag['cards']} | exemplos: {diag['sample']}")
         if not cards:
@@ -231,6 +229,10 @@ def scan(context, brand_max, seen, pending, seed_mode):
                 pid = int(card["id"])
             except (TypeError, ValueError):
                 continue
+            # anúncio de outra marca (destaque/patrocinado) não entra no máximo
+            if not matches_brand(brand, f'{card["title"]} {card["text"]}'):
+                stats["fora_da_marca"] += 1
+                continue
             run_max = max(run_max, pid)
             rec = recency(card)
             item_id = f"olx-{pid}"
@@ -245,11 +247,8 @@ def scan(context, brand_max, seen, pending, seed_mode):
             if not (rec is True or (rec is None and pid > last_max)):
                 stats["antigos_ignorados"] += 1
                 continue
-            price = price_from_text(card.get("price") or card.get("text"))
+            price = price_from_text(card.get("price")) or card_price(card.get("text"))
             if price is None or price > CONFIG["max_price"]:
-                continue
-            if not matches_brand(brand, f'{card["title"]} {card["text"]}'):
-                stats["fora_da_marca"] += 1
                 continue
             if item_id in seen or item_id in pending:
                 continue
@@ -288,28 +287,6 @@ def make_embed(item):
     return embed
 
 
-def send_batch(webhook, items):
-    payload = {"embeds": [make_embed(i) for i in items], "allowed_mentions": {"parse": []}}
-    for attempt in range(1, 7):
-        try:
-            r = requests.post(webhook, json=payload, timeout=30)
-        except requests.RequestException:
-            time.sleep(min(2 ** attempt, 20))
-            continue
-        if 200 <= r.status_code < 300:
-            print(f"  ✓ {len(items)} enviado(s)")
-            return "ok"
-        if r.status_code == 429:
-            time.sleep(retry_after(r) + 0.25)
-            continue
-        if r.status_code >= 500:
-            time.sleep(min(2 ** attempt, 20))
-            continue
-        print(f"  ✗ HTTP {r.status_code} {r.text[:200]}")
-        return "drop" if r.status_code in (400, 404) else "retry"
-    return "retry"
-
-
 def main():
     if not OLX.get("enabled", True):
         print("OLX desativada no config.json.")
@@ -317,6 +294,7 @@ def main():
     webhook = load_webhook()
     state = load_json(STATE_FILE, {})
     brand_max = state.get("brand_max_ids", {})
+    health = state.get("health", {})
     seen = load_json(SEEN_FILE, [])
     pending = load_json(PENDING_FILE, {})
     seen_set = set(seen)
@@ -343,20 +321,19 @@ def main():
             browser.close()
 
     seen.extend(seeded)
-    sent = 0
+    sent, broken, working = 0, [], []
     ids = sorted(pending, key=lambda k: pending[k].get("product_id", 0))
-    size = CONFIG.get("discord_batch_size", 10)
-    for start in range(0, len(ids), size):
-        batch = ids[start:start + size]
-        result = send_batch(webhook, [pending[k] for k in batch])
-        if result in ("ok", "drop"):
-            for k in batch:
-                seen.append(k)
-                pending.pop(k, None)
-            sent += len(batch) if result == "ok" else 0
-        time.sleep(1.0)
+    if ids:
+        sent, ok = deliver_queue(pending, seen, webhook, ids, "OLX", make_embed)
+        if ok is True:
+            working.append("OLX")
+        elif ok is False:
+            broken.append("OLX")
 
-    save_json(STATE_FILE, {"brand_max_ids": new_max, "rule": RULE_VERSION, "updated_at": now_iso()})
+    scan_ok = stats["erros"] < len(CONFIG["brands"]) and stats["cartoes"] > 0
+    must_fail = check_health(health, "OLX", scan_ok, broken, working)
+
+    save_json(STATE_FILE, {"brand_max_ids": new_max, "rule": RULE_VERSION, "health": health, "updated_at": now_iso()})
     save_json(PENDING_FILE, pending)
     save_json(SEEN_FILE, seen[-SEEN_LIMIT:])
     print(
@@ -364,8 +341,12 @@ def main():
         f"{stats['antigos_ignorados']} antigos ignorados | {stats['fora_da_marca']} fora da marca | "
         f"{stats['erros']} buscas com erro ({stats['bloqueios']} bloqueios) | {len(pending)} na fila"
     )
-    if stats["bloqueios"] == len(CONFIG["brands"]):
-        raise SystemExit("A OLX bloqueou todas as buscas nesta rodada.")
+    if must_fail:
+        raise SystemExit(
+            "Execução marcada com erro: "
+            + ("webhook da OLX recusado. " if health["broken_webhooks"] else "")
+            + (f"{health['failed_runs']} rodadas seguidas sem ler as buscas." if health["failed_runs"] else "")
+        )
 
 
 if __name__ == "__main__":

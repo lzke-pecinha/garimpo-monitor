@@ -59,12 +59,33 @@
       "under cover"
     ]
   },
+  "enjoei_api": {
+    "enabled": true,
+    "query_id": "c5faa5f85fb47bf0beaa97b67d8a9189",
+    "hours": 24,
+    "page_size": 50,
+    "max_pages": 4,
+    "brand_slugs": {
+      "Enfants Riches Déprimés": "enfants-riches-deprimes",
+      "Hysteric Glamour": "hysteric-glamour",
+      "Rick Owens": "rick-owens",
+      "Balenciaga": "balenciaga",
+      "Dior": "dior",
+      "Maison Margiela": "maison-margiela",
+      "Undercover": "undercover",
+      "Supreme": "supreme"
+    }
+  },
   "search_extra_params": "lp=24h",
   "headless": true,
   "max_cards_per_search": 80,
   "scroll_rounds": 8,
   "max_details_per_run": 40,
   "discord_batch_size": 10,
+  "id_margin": 20000,
+  "max_send_attempts": 72,
+  "alert_after_failed_runs": 3,
+  "alert_repeat_every_runs": 36,
   "olx": {
     "enabled": true,
     "search_extra_params": "sf=1",
