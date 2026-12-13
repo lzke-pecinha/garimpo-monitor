@@ -3,11 +3,11 @@
     "Enfants Riches Déprimés": 156755866,
     "Number (N)ine": 156785034,
     "Hysteric Glamour": 156785425,
-    "Chrome Hearts": 156785271,
+    "Chrome Hearts": 156786559,
     "Rick Owens": 156781990,
     "Vetements": 156781990,
     "Balenciaga": 156785989,
-    "Dior": 156786029,
+    "Dior": 156786970,
     "Maison Margiela": 156777827,
     "If Six Was Nine": 156785189,
     "KMRii": 155562918,
@@ -19,9 +19,7 @@
   "health": {
     "api_failed": false,
     "failed_runs": 0,
-    "broken_webhooks": [
-      "Chrome Hearts"
-    ]
+    "broken_webhooks": []
   },
-  "updated_at": "2026-12-13T17:21:12.084903+00:00"
+  "updated_at": "2026-12-13T17:31:02.695849+00:00"
 }
