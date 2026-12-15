@@ -1,6 +1,6 @@
 {
   "brand_max_ids": {
-    "Enfants Riches Déprimés": 156755866,
+    "Enfants Riches Déprimés": 156914890,
     "Number (N)ine": 156884009,
     "Hysteric Glamour": 156785425,
     "Chrome Hearts": 156910410,
@@ -14,12 +14,12 @@
     "14th Addiction": 156740828,
     "Le Grand Bleu": 156774407,
     "Undercover": 156837991,
-    "Supreme": 156906660
+    "Supreme": 156915176
   },
   "health": {
     "api_failed": false,
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-15T14:11:03.400681+00:00"
+  "updated_at": "2026-12-15T14:21:10.914543+00:00"
 }
