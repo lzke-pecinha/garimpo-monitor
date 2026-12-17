@@ -3,7 +3,7 @@
     "Enfants Riches Déprimés": 1559624906,
     "Number (N)ine": 1560966190,
     "Hysteric Glamour": 1559624906,
-    "Chrome Hearts": 1561832475,
+    "Chrome Hearts": 1561882637,
     "Rick Owens": 1560934058,
     "Vetements": 1559624906,
     "Balenciaga": 1561866324,
@@ -18,8 +18,8 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 3,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-17T21:11:43.125374+00:00"
+  "updated_at": "2026-12-17T21:24:43.034781+00:00"
 }
