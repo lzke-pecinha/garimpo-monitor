@@ -8,18 +8,18 @@
     "Vetements": 1559624906,
     "Balenciaga": 1561647909,
     "Dior": 1561690680,
-    "Maison Margiela": 1560696073,
+    "Maison Margiela": 1561696764,
     "If Six Was Nine": 0,
     "KMRii": 0,
     "14th Addiction": 0,
     "Le Grand Bleu": 0,
     "Undercover": 1561680748,
-    "Supreme": 1561695852
+    "Supreme": 1561698176
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 1,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-17T02:01:47.632979+00:00"
+  "updated_at": "2026-12-17T02:14:33.083073+00:00"
 }
