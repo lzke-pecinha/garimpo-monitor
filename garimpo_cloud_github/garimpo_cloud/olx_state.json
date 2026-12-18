@@ -18,8 +18,8 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 1,
+    "failed_runs": 2,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-18T01:42:02.879773+00:00"
+  "updated_at": "2026-12-18T01:51:33.180472+00:00"
 }
