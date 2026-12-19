@@ -14,12 +14,12 @@
     "14th Addiction": 0,
     "Le Grand Bleu": 0,
     "Undercover": 1562343940,
-    "Supreme": 1562359493
+    "Supreme": 1562369215
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 1,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-19T20:32:11.938838+00:00"
+  "updated_at": "2026-12-19T20:44:34.677741+00:00"
 }
