@@ -1,13 +1,13 @@
 {
   "brand_max_ids": {
-    "Enfants Riches Déprimés": 157175540,
+    "Enfants Riches Déprimés": 157175933,
     "Number (N)ine": 157071663,
     "Hysteric Glamour": 157152329,
     "Chrome Hearts": 157162181,
     "Rick Owens": 157001643,
     "Vetements": 156945711,
     "Balenciaga": 157165051,
-    "Dior": 157174710,
+    "Dior": 157176254,
     "Maison Margiela": 157152271,
     "If Six Was Nine": 156785189,
     "KMRii": 155562918,
@@ -21,5 +21,5 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-19T16:50:57.212016+00:00"
+  "updated_at": "2026-12-19T17:01:05.315063+00:00"
 }
