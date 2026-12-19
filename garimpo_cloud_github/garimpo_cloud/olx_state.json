@@ -4,7 +4,7 @@
     "Number (N)ine": 1560966190,
     "Hysteric Glamour": 1559624906,
     "Chrome Hearts": 1562311284,
-    "Rick Owens": 1560934058,
+    "Rick Owens": 1562398744,
     "Vetements": 1559624906,
     "Balenciaga": 1562304920,
     "Dior": 1562349198,
@@ -18,8 +18,8 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 3,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-19T23:01:47.819119+00:00"
+  "updated_at": "2026-12-19T23:14:52.700571+00:00"
 }
