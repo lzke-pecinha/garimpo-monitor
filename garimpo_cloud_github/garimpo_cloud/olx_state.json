@@ -10,7 +10,7 @@
     "Dior": 1562349198,
     "Maison Margiela": 1562096342,
     "If Six Was Nine": 0,
-    "KMRii": 0,
+    "KMRii": 1562402782,
     "14th Addiction": 0,
     "Le Grand Bleu": 0,
     "Undercover": 1562343940,
@@ -18,8 +18,8 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 2,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-19T23:51:32.358274+00:00"
+  "updated_at": "2026-12-20T00:05:02.079445+00:00"
 }
