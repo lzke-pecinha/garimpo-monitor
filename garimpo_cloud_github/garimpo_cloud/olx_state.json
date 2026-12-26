@@ -6,7 +6,7 @@
     "Chrome Hearts": 1563607558,
     "Rick Owens": 1563859404,
     "Vetements": 1563383621,
-    "Balenciaga": 1563618463,
+    "Balenciaga": 1563881785,
     "Dior": 1563841574,
     "Maison Margiela": 1563385072,
     "If Six Was Nine": 0,
@@ -14,12 +14,12 @@
     "14th Addiction": 1563544355,
     "Le Grand Bleu": 0,
     "Undercover": 1563663390,
-    "Supreme": 1563871234
+    "Supreme": 1563881983
   },
   "rule": "date_v2",
   "health": {
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-26T16:04:36.541841+00:00"
+  "updated_at": "2026-12-26T16:14:40.729244+00:00"
 }
