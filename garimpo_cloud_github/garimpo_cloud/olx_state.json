@@ -4,7 +4,7 @@
     "Number (N)ine": 1563603122,
     "Hysteric Glamour": 1559624906,
     "Chrome Hearts": 1563607558,
-    "Rick Owens": 1563712545,
+    "Rick Owens": 1563859404,
     "Vetements": 1563383621,
     "Balenciaga": 1563618463,
     "Dior": 1563841574,
@@ -14,12 +14,12 @@
     "14th Addiction": 1563544355,
     "Le Grand Bleu": 0,
     "Undercover": 1563663390,
-    "Supreme": 1563846000
+    "Supreme": 1563864721
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 9,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-26T14:21:44.754883+00:00"
+  "updated_at": "2026-12-26T14:34:28.521438+00:00"
 }
