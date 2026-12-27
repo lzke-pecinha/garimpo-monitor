@@ -13,13 +13,13 @@
     "KMRii": 1562402782,
     "14th Addiction": 1563544355,
     "Le Grand Bleu": 0,
-    "Undercover": 1563893142,
+    "Undercover": 1563992227,
     "Supreme": 1563969121
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 1,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-27T09:11:54.798375+00:00"
+  "updated_at": "2026-12-27T09:24:54.613742+00:00"
 }
