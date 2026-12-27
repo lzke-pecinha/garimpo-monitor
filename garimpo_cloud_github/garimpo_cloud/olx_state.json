@@ -7,19 +7,19 @@
     "Rick Owens": 1563859404,
     "Vetements": 1563383621,
     "Balenciaga": 1563982973,
-    "Dior": 1564047180,
+    "Dior": 1564057781,
     "Maison Margiela": 1563385072,
     "If Six Was Nine": 0,
     "KMRii": 1562402782,
     "14th Addiction": 1563544355,
     "Le Grand Bleu": 0,
     "Undercover": 1563992227,
-    "Supreme": 1564040353
+    "Supreme": 1564057576
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 2,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-27T16:01:44.302624+00:00"
+  "updated_at": "2026-12-27T16:14:33.773303+00:00"
 }
