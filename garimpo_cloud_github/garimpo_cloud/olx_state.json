@@ -11,15 +11,15 @@
     "Maison Margiela": 1563385072,
     "If Six Was Nine": 0,
     "KMRii": 1562402782,
-    "14th Addiction": 1563544355,
+    "14th Addiction": 1564651105,
     "Le Grand Bleu": 0,
     "Undercover": 1564350035,
     "Supreme": 1564629170
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 2,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-30T01:11:41.868029+00:00"
+  "updated_at": "2026-12-30T01:25:10.488533+00:00"
 }
