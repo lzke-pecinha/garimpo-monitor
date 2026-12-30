@@ -2,7 +2,7 @@
   "brand_max_ids": {
     "Enfants Riches Déprimés": 1563381885,
     "Number (N)ine": 1564342396,
-    "Hysteric Glamour": 1559624906,
+    "Hysteric Glamour": 1564646202,
     "Chrome Hearts": 1564393220,
     "Rick Owens": 1563859404,
     "Vetements": 1563383621,
@@ -14,12 +14,12 @@
     "14th Addiction": 1563544355,
     "Le Grand Bleu": 0,
     "Undercover": 1564350035,
-    "Supreme": 1564592214
+    "Supreme": 1564629170
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 4,
+    "failed_runs": 0,
     "broken_webhooks": []
   },
-  "updated_at": "2026-12-30T00:42:21.546835+00:00"
+  "updated_at": "2026-12-30T00:55:25.735912+00:00"
 }
