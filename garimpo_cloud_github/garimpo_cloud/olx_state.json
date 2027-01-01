@@ -18,10 +18,11 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 0,
-    "broken_webhooks": []
+    "failed_runs": 1,
+    "broken_webhooks": [],
+    "last_error": "Chrome Hearts: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
   },
-  "runs": 39,
+  "runs": 40,
   "empty_streak": {
     "14th Addiction": 8,
     "Maison Margiela": 0,
@@ -39,19 +40,20 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T07:04:37.442524+00:00",
+  "updated_at": "2027-01-01T07:11:56.133147+00:00",
   "last_run": {
-    "ok": true,
-    "tentadas": 13,
-    "erros": 0,
-    "bloqueios": 0,
-    "cartoes": 468,
+    "ok": false,
+    "tentadas": 4,
+    "erros": 4,
+    "bloqueios": 4,
+    "cartoes": 0,
     "novos": 0,
-    "abortada": false,
-    "puladas": [
-      "14th Addiction",
-      "If Six Was Nine"
-    ],
-    "amostra_erros": []
+    "abortada": true,
+    "puladas": [],
+    "amostra_erros": [
+      "Chrome Hearts: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Le Grand Bleu: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Supreme: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+    ]
   }
 }
