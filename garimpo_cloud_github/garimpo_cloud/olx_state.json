@@ -14,14 +14,14 @@
     "14th Addiction": 1564651105,
     "Le Grand Bleu": 0,
     "Undercover": 1564900637,
-    "Supreme": 1565158872
+    "Supreme": 1565161831
   },
   "rule": "date_v2",
   "health": {
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 92,
+  "runs": 93,
   "empty_streak": {
     "14th Addiction": 15,
     "Maison Margiela": 0,
@@ -39,18 +39,18 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T15:53:48.716801+00:00",
+  "updated_at": "2027-01-01T16:09:49.293322+00:00",
   "last_run": {
     "ok": true,
     "tentadas": 13,
     "erros": 0,
     "bloqueios": 0,
     "cartoes": 467,
-    "novos": 0,
+    "novos": 1,
     "abortada": false,
     "puladas": [
-      "If Six Was Nine",
-      "14th Addiction"
+      "14th Addiction",
+      "If Six Was Nine"
     ],
     "amostra_erros": []
   }
