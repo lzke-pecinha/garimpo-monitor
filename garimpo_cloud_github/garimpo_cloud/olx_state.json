@@ -18,11 +18,11 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 1,
+    "failed_runs": 2,
     "broken_webhooks": [],
-    "last_error": "If Six Was Nine: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+    "last_error": "Chrome Hearts: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
   },
-  "runs": 4,
+  "runs": 5,
   "empty_streak": {
     "14th Addiction": 1,
     "Maison Margiela": 0,
@@ -37,7 +37,7 @@
     "If Six Was Nine": 1,
     "Chrome Hearts": 0
   },
-  "updated_at": "2027-01-01T01:12:00.123065+00:00",
+  "updated_at": "2027-01-01T01:22:11.350473+00:00",
   "last_run": {
     "ok": false,
     "tentadas": 4,
@@ -48,9 +48,9 @@
     "abortada": true,
     "puladas": [],
     "amostra_erros": [
-      "If Six Was Nine: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
       "Chrome Hearts: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
-      "Maison Margiela: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+      "Maison Margiela: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Undercover: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
     ]
   }
 }
