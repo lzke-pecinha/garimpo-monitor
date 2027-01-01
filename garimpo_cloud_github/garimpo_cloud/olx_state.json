@@ -18,11 +18,11 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 1,
+    "failed_runs": 2,
     "broken_webhooks": [],
-    "last_error": "Dior: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+    "last_error": "Rick Owens: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
   },
-  "runs": 70,
+  "runs": 71,
   "empty_streak": {
     "14th Addiction": 12,
     "Maison Margiela": 0,
@@ -40,7 +40,7 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T12:12:19.952584+00:00",
+  "updated_at": "2027-01-01T12:22:11.519512+00:00",
   "last_run": {
     "ok": false,
     "tentadas": 4,
@@ -49,11 +49,13 @@
     "cartoes": 0,
     "novos": 0,
     "abortada": true,
-    "puladas": [],
+    "puladas": [
+      "14th Addiction"
+    ],
     "amostra_erros": [
-      "Dior: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
       "Rick Owens: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
-      "Chrome Hearts: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+      "Enfants Riches Déprimés: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "KMRii: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
     ]
   }
 }
