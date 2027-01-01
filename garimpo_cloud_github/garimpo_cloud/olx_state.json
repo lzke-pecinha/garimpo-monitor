@@ -7,7 +7,7 @@
     "Rick Owens": 1563859404,
     "Vetements": 1563383621,
     "Balenciaga": 1565009078,
-    "Dior": 1565096342,
+    "Dior": 1565104261,
     "Maison Margiela": 1564907418,
     "If Six Was Nine": 0,
     "KMRii": 1562402782,
@@ -21,9 +21,9 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 11,
+  "runs": 12,
   "empty_streak": {
-    "14th Addiction": 3,
+    "14th Addiction": 4,
     "Maison Margiela": 0,
     "Le Grand Bleu": 0,
     "Enfants Riches Déprimés": 0,
@@ -33,27 +33,22 @@
     "Undercover": 0,
     "Rick Owens": 0,
     "Number (N)ine": 0,
-    "If Six Was Nine": 3,
+    "If Six Was Nine": 4,
     "Chrome Hearts": 0,
     "Balenciaga": 0,
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T02:24:10.298084+00:00",
+  "updated_at": "2027-01-01T02:34:27.497876+00:00",
   "last_run": {
     "ok": true,
-    "tentadas": 13,
-    "erros": 1,
-    "bloqueios": 1,
-    "cartoes": 421,
-    "novos": 0,
+    "tentadas": 15,
+    "erros": 0,
+    "bloqueios": 0,
+    "cartoes": 468,
+    "novos": 1,
     "abortada": false,
-    "puladas": [
-      "If Six Was Nine",
-      "14th Addiction"
-    ],
-    "amostra_erros": [
-      "Vetements: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
-    ]
+    "puladas": [],
+    "amostra_erros": []
   }
 }
