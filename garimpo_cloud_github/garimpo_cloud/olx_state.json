@@ -18,10 +18,11 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 0,
-    "broken_webhooks": []
+    "failed_runs": 1,
+    "broken_webhooks": [],
+    "last_error": "Balenciaga: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
   },
-  "runs": 72,
+  "runs": 73,
   "empty_streak": {
     "14th Addiction": 13,
     "Maison Margiela": 0,
@@ -39,16 +40,20 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T12:35:30.034475+00:00",
+  "updated_at": "2027-01-01T12:41:46.186327+00:00",
   "last_run": {
-    "ok": true,
-    "tentadas": 15,
-    "erros": 0,
-    "bloqueios": 0,
-    "cartoes": 467,
+    "ok": false,
+    "tentadas": 4,
+    "erros": 4,
+    "bloqueios": 4,
+    "cartoes": 0,
     "novos": 0,
-    "abortada": false,
+    "abortada": true,
     "puladas": [],
-    "amostra_erros": []
+    "amostra_erros": [
+      "Balenciaga: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Supreme: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Vetements: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+    ]
   }
 }
