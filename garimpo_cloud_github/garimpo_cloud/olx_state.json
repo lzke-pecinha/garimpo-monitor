@@ -18,8 +18,26 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 14,
-    "broken_webhooks": []
+    "failed_runs": 15,
+    "broken_webhooks": [],
+    "last_error": "Enfants Riches Déprimés: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
   },
-  "updated_at": "2027-01-01T00:32:30.638577+00:00"
+  "runs": 1,
+  "empty_streak": {},
+  "updated_at": "2027-01-01T00:42:37.788723+00:00",
+  "last_run": {
+    "ok": false,
+    "tentadas": 4,
+    "erros": 4,
+    "bloqueios": 4,
+    "cartoes": 0,
+    "novos": 0,
+    "abortada": true,
+    "puladas": [],
+    "amostra_erros": [
+      "Enfants Riches Déprimés: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Dior: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Undercover: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+    ]
+  }
 }
