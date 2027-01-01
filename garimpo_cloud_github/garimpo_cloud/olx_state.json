@@ -14,16 +14,16 @@
     "14th Addiction": 1564651105,
     "Le Grand Bleu": 0,
     "Undercover": 1564900637,
-    "Supreme": 1565150151
+    "Supreme": 1565157666
   },
   "rule": "date_v2",
   "health": {
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 89,
+  "runs": 90,
   "empty_streak": {
-    "14th Addiction": 14,
+    "14th Addiction": 15,
     "Maison Margiela": 0,
     "Le Grand Bleu": 0,
     "Enfants Riches Déprimés": 0,
@@ -33,25 +33,22 @@
     "Undercover": 0,
     "Rick Owens": 0,
     "Number (N)ine": 0,
-    "If Six Was Nine": 14,
+    "If Six Was Nine": 15,
     "Chrome Hearts": 0,
     "Balenciaga": 0,
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T15:24:27.574121+00:00",
+  "updated_at": "2027-01-01T15:34:49.803885+00:00",
   "last_run": {
     "ok": true,
-    "tentadas": 13,
+    "tentadas": 15,
     "erros": 0,
     "bloqueios": 0,
     "cartoes": 467,
-    "novos": 0,
+    "novos": 2,
     "abortada": false,
-    "puladas": [
-      "If Six Was Nine",
-      "14th Addiction"
-    ],
+    "puladas": [],
     "amostra_erros": []
   }
 }
