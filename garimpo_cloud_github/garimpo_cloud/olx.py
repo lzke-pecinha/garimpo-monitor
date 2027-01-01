@@ -7,6 +7,7 @@ marca (olx_state.json) e só envia anúncios com número maior, ou seja, novos.
 Quando a página mostra a data, vale a data: anúncio publicado/renovado hoje.
 """
 import os
+import random
 import re
 import time
 from urllib.parse import quote_plus
@@ -157,19 +158,73 @@ DIAG_JS = r"""
 """
 
 
+MIN_LINKS = 30  # uma página normal da OLX tem 100+ links; bloqueada/degradada tem muito menos
+
+
+def page_ok(diag):
+    return bool(diag["title"].strip()) and diag["links"] >= MIN_LINKS
+
+
+def new_context(browser):
+    ctx = browser.new_context(
+        user_agent=USER_AGENT,
+        locale="pt-BR",
+        viewport={"width": 1366, "height": 900},
+        extra_http_headers={"Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8"},
+    )
+    ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
+    return ctx
+
+
 def open_olx(context, url):
     page = context.new_page()
-    page.goto(url, wait_until="domcontentloaded", timeout=60000)
     try:
-        page.wait_for_load_state("networkidle", timeout=6000)
-    except PlaywrightTimeoutError:
-        pass
-    page.wait_for_timeout(2000)
-    diag = page.evaluate(DIAG_JS)
-    if BLOCK_RE.search(diag["title"] + " " + diag["body"]):
+        page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        try:
+            page.wait_for_load_state("networkidle", timeout=6000)
+        except PlaywrightTimeoutError:
+            pass
+        page.wait_for_timeout(2000)
+        diag = page.evaluate(DIAG_JS)
+        if BLOCK_RE.search(diag["title"] + " " + diag["body"]):
+            raise RuntimeError(f"bloqueio: tela de verificação ({diag['title'][:60]!r})")
+        if not page_ok(diag):
+            raise RuntimeError(
+                f"bloqueio: página incompleta ({diag['links']} links, título {diag['title'][:60]!r}, "
+                f"texto {diag['body'][:120]!r})"
+            )
+    except Exception:
         page.close()
-        raise RuntimeError(f"tela de bloqueio da OLX ({diag['title'][:60]})")
+        raise
     return page, diag
+
+
+def fetch_cards(holder, url):
+    """Abre a busca e lê os anúncios. Se falhar, espera um pouco e tenta de novo com cookies limpos."""
+    last_err = None
+    for attempt in (1, 2):
+        try:
+            page, diag = open_olx(holder["context"], url)
+            try:
+                for _ in range(OLX.get("scroll_rounds", 10)):
+                    page.mouse.wheel(0, 1200)
+                    page.wait_for_timeout(450)
+                cards = page.evaluate(EXTRACT_JS, OLX.get("max_cards_per_search", 50))
+                diag = page.evaluate(DIAG_JS)
+            finally:
+                page.close()
+            return cards, diag, None
+        except Exception as exc:
+            last_err = f"{type(exc).__name__}: {exc}"[:300]
+            print(f"  Tentativa {attempt} falhou: {last_err}")
+            if attempt == 1:
+                try:
+                    holder["context"].close()
+                except Exception:
+                    pass
+                time.sleep(random.uniform(6, 12))
+                holder["context"] = new_context(holder["browser"])
+    return None, None, last_err
 
 
 def search_url(brand):
@@ -185,33 +240,48 @@ def load_webhook():
     return url
 
 
-def scan(context, brand_max, seen, pending, seed_mode):
+SLOW_AFTER = 3        # marca sem nenhum anúncio em N rodadas seguidas vira "lenta"
+SLOW_EVERY = 6        # marca lenta só é buscada a cada N rodadas (~1 h)
+ABORT_AFTER = 4       # N buscas seguidas falhando: para a rodada em vez de insistir
+
+
+def scan(holder, brand_max, seen, pending, seed_mode, run_no, empty_streak):
     new_max = dict(brand_max)
     seeded = []
-    stats = {"novos": 0, "antigos_ignorados": 0, "fora_da_marca": 0, "erros": 0, "bloqueios": 0, "cartoes": 0}
-    for brand in CONFIG["brands"]:
+    stats = {
+        "novos": 0, "antigos_ignorados": 0, "fora_da_marca": 0, "erros": 0, "bloqueios": 0,
+        "cartoes": 0, "tentadas": 0, "puladas": [], "abortada": False, "amostra_erros": [],
+    }
+    brands = list(CONFIG["brands"])
+    random.shuffle(brands)  # se a rodada for abortada, não é sempre a mesma marca que fica sem busca
+    fail_streak = 0
+    for brand in brands:
+        if empty_streak.get(brand, 0) >= SLOW_AFTER and run_no % SLOW_EVERY != 0:
+            stats["puladas"].append(brand)
+            continue
+        if fail_streak >= ABORT_AFTER:
+            stats["abortada"] = True
+            print(f"\n[OLX] {fail_streak} buscas seguidas falharam: parando a rodada para não insistir.")
+            break
+
         url = search_url(brand)
         baseline = not brand_max.get(brand)
         print(f"\n[OLX] {brand}{' (linha de base)' if baseline else ''}: {url}")
-        try:
-            page, diag = open_olx(context, url)
-            try:
-                for _ in range(OLX.get("scroll_rounds", 10)):
-                    page.mouse.wheel(0, 1200)
-                    page.wait_for_timeout(450)
-                cards = page.evaluate(EXTRACT_JS, OLX.get("max_cards_per_search", 50))
-                diag = page.evaluate(DIAG_JS)
-            finally:
-                page.close()
-        except Exception as exc:
+        stats["tentadas"] += 1
+        cards, diag, err = fetch_cards(holder, url)
+        if err:
             stats["erros"] += 1
-            if "bloqueio" in str(exc):
+            fail_streak += 1
+            if err.startswith("RuntimeError: bloqueio") or "bloqueio" in err:
                 stats["bloqueios"] += 1
-            print(f"  Erro: {type(exc).__name__}: {exc}")
+            if len(stats["amostra_erros"]) < 3:
+                stats["amostra_erros"].append(f"{brand}: {err}")
             continue
+        fail_streak = 0
 
         print(f"  {len(cards)} anúncios na página")
         stats["cartoes"] += len(cards)
+        empty_streak[brand] = 0 if cards else empty_streak.get(brand, 0) + 1
         if len(cards) < 8 and diag.get("adLinks"):
             print(f"  [diagnóstico] links de anúncio: {diag['adLinks']} | cartões: {diag['cards']} | exemplos: {diag['sample']}")
         if not cards:
@@ -261,7 +331,7 @@ def scan(context, brand_max, seen, pending, seed_mode):
             stats["novos"] += 1
         if run_max:
             new_max[brand] = run_max
-        time.sleep(1.0)
+        time.sleep(random.uniform(1.0, 2.5))
     return new_max, stats, seeded
 
 
@@ -303,20 +373,17 @@ def main():
         print("Regra nova (data de hoje): rodada quieta para anotar o que já existe.")
         pending = {}
 
+    run_no = int(state.get("runs", 0)) + 1
+    empty_streak = dict(state.get("empty_streak", {}))
+
     with sync_playwright() as p:
         browser = p.chromium.launch(
             headless=CONFIG.get("headless", True),
             args=["--disable-blink-features=AutomationControlled"],
         )
-        context = browser.new_context(
-            user_agent=USER_AGENT,
-            locale="pt-BR",
-            viewport={"width": 1366, "height": 900},
-            extra_http_headers={"Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8"},
-        )
-        context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
+        holder = {"browser": browser, "context": new_context(browser)}
         try:
-            new_max, stats, seeded = scan(context, brand_max, seen_set, pending, seed_mode)
+            new_max, stats, seeded = scan(holder, brand_max, seen_set, pending, seed_mode, run_no, empty_streak)
         finally:
             browser.close()
 
@@ -330,22 +397,38 @@ def main():
         elif ok is False:
             broken.append("OLX")
 
-    scan_ok = stats["erros"] < len(CONFIG["brands"]) and stats["cartoes"] > 0
+    scan_ok = stats["tentadas"] > 0 and stats["erros"] < stats["tentadas"] and stats["cartoes"] > 0
     must_fail = check_health(health, "OLX", scan_ok, broken, working)
 
-    save_json(STATE_FILE, {"brand_max_ids": new_max, "rule": RULE_VERSION, "health": health, "updated_at": now_iso()})
+    if scan_ok:
+        health.pop("last_error", None)
+    elif stats["amostra_erros"]:
+        health["last_error"] = stats["amostra_erros"][0]
+    save_json(STATE_FILE, {
+        "brand_max_ids": new_max, "rule": RULE_VERSION, "health": health, "runs": run_no,
+        "empty_streak": empty_streak, "updated_at": now_iso(),
+        "last_run": {
+            "ok": scan_ok, "tentadas": stats["tentadas"], "erros": stats["erros"],
+            "bloqueios": stats["bloqueios"], "cartoes": stats["cartoes"], "novos": stats["novos"],
+            "abortada": stats["abortada"], "puladas": stats["puladas"], "amostra_erros": stats["amostra_erros"],
+        },
+    })
     save_json(PENDING_FILE, pending)
     save_json(SEEN_FILE, seen[-SEEN_LIMIT:])
     print(
         f"\n[OLX] Resumo: {stats['novos']} novos | {sent} enviados | "
         f"{stats['antigos_ignorados']} antigos ignorados | {stats['fora_da_marca']} fora da marca | "
-        f"{stats['erros']} buscas com erro ({stats['bloqueios']} bloqueios) | {len(pending)} na fila"
+        f"{stats['erros']} buscas com erro ({stats['bloqueios']} bloqueios) | {len(pending)} na fila | "
+        f"{len(stats['puladas'])} marcas sem anúncio puladas nesta rodada"
     )
+    for e in stats["amostra_erros"]:
+        print(f"  erro: {e}")
     if must_fail:
         raise SystemExit(
             "Execução marcada com erro: "
             + ("webhook da OLX recusado. " if health["broken_webhooks"] else "")
-            + (f"{health['failed_runs']} rodadas seguidas sem ler as buscas." if health["failed_runs"] else "")
+            + (f"{health['failed_runs']} rodadas seguidas sem ler as buscas. " if health["failed_runs"] else "")
+            + (f"Último erro: {health['last_error']}" if health.get("last_error") else "")
         )
 
 
