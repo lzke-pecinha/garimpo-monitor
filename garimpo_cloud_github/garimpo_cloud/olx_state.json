@@ -21,7 +21,7 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 129,
+  "runs": 130,
   "empty_streak": {
     "14th Addiction": 21,
     "Maison Margiela": 0,
@@ -39,7 +39,7 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T22:04:24.969982+00:00",
+  "updated_at": "2027-01-01T22:14:17.521006+00:00",
   "last_run": {
     "ok": true,
     "tentadas": 13,
@@ -49,8 +49,8 @@
     "novos": 0,
     "abortada": false,
     "puladas": [
-      "14th Addiction",
-      "If Six Was Nine"
+      "If Six Was Nine",
+      "14th Addiction"
     ],
     "amostra_erros": []
   }
