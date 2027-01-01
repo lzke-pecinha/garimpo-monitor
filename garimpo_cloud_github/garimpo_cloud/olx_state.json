@@ -7,7 +7,7 @@
     "Rick Owens": 1563859404,
     "Vetements": 1563383621,
     "Balenciaga": 1565009078,
-    "Dior": 1565164469,
+    "Dior": 1565177725,
     "Maison Margiela": 1564907418,
     "If Six Was Nine": 0,
     "KMRii": 1562402782,
@@ -21,9 +21,9 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 107,
+  "runs": 108,
   "empty_streak": {
-    "14th Addiction": 17,
+    "14th Addiction": 18,
     "Maison Margiela": 0,
     "Le Grand Bleu": 0,
     "Enfants Riches Déprimés": 0,
@@ -33,25 +33,22 @@
     "Undercover": 0,
     "Rick Owens": 0,
     "Number (N)ine": 0,
-    "If Six Was Nine": 17,
+    "If Six Was Nine": 18,
     "Chrome Hearts": 0,
     "Balenciaga": 0,
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T18:25:02.874260+00:00",
+  "updated_at": "2027-01-01T18:34:42.948503+00:00",
   "last_run": {
     "ok": true,
-    "tentadas": 13,
+    "tentadas": 15,
     "erros": 0,
     "bloqueios": 0,
     "cartoes": 468,
-    "novos": 0,
+    "novos": 1,
     "abortada": false,
-    "puladas": [
-      "If Six Was Nine",
-      "14th Addiction"
-    ],
+    "puladas": [],
     "amostra_erros": []
   }
 }
