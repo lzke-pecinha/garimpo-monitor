@@ -21,7 +21,7 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 104,
+  "runs": 105,
   "empty_streak": {
     "14th Addiction": 17,
     "Maison Margiela": 0,
@@ -39,14 +39,14 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T17:53:53.453071+00:00",
+  "updated_at": "2027-01-01T18:08:44.194098+00:00",
   "last_run": {
     "ok": true,
     "tentadas": 13,
     "erros": 0,
     "bloqueios": 0,
     "cartoes": 468,
-    "novos": 1,
+    "novos": 0,
     "abortada": false,
     "puladas": [
       "14th Addiction",
