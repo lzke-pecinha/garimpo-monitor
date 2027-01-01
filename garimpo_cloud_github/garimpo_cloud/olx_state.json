@@ -6,7 +6,7 @@
     "Chrome Hearts": 1565197494,
     "Rick Owens": 1563859404,
     "Vetements": 1563383621,
-    "Balenciaga": 1565009078,
+    "Balenciaga": 1565210858,
     "Dior": 1565195614,
     "Maison Margiela": 1565197615,
     "If Six Was Nine": 0,
@@ -21,7 +21,7 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 126,
+  "runs": 127,
   "empty_streak": {
     "14th Addiction": 21,
     "Maison Margiela": 0,
@@ -39,16 +39,19 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T21:34:56.210066+00:00",
+  "updated_at": "2027-01-01T21:44:21.911634+00:00",
   "last_run": {
     "ok": true,
-    "tentadas": 15,
+    "tentadas": 13,
     "erros": 0,
     "bloqueios": 0,
     "cartoes": 468,
-    "novos": 2,
+    "novos": 1,
     "abortada": false,
-    "puladas": [],
+    "puladas": [
+      "14th Addiction",
+      "If Six Was Nine"
+    ],
     "amostra_erros": []
   }
 }
