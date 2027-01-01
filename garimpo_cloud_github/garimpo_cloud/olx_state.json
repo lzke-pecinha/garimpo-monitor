@@ -21,7 +21,7 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 50,
+  "runs": 51,
   "empty_streak": {
     "14th Addiction": 10,
     "Maison Margiela": 0,
@@ -39,21 +39,23 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T08:54:17.496054+00:00",
+  "updated_at": "2027-01-01T09:04:50.650816+00:00",
   "last_run": {
     "ok": true,
     "tentadas": 13,
-    "erros": 1,
-    "bloqueios": 1,
-    "cartoes": 420,
-    "novos": 1,
+    "erros": 3,
+    "bloqueios": 3,
+    "cartoes": 355,
+    "novos": 0,
     "abortada": false,
     "puladas": [
-      "14th Addiction",
-      "If Six Was Nine"
+      "If Six Was Nine",
+      "14th Addiction"
     ],
     "amostra_erros": [
-      "Vetements: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+      "Enfants Riches Déprimés: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Rick Owens: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Dior: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
     ]
   }
 }
