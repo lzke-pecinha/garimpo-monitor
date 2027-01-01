@@ -21,7 +21,7 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 63,
+  "runs": 64,
   "empty_streak": {
     "14th Addiction": 12,
     "Maison Margiela": 0,
@@ -39,21 +39,19 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-01T11:04:36.858166+00:00",
+  "updated_at": "2027-01-01T11:14:18.438155+00:00",
   "last_run": {
     "ok": true,
     "tentadas": 13,
-    "erros": 1,
-    "bloqueios": 1,
-    "cartoes": 464,
+    "erros": 0,
+    "bloqueios": 0,
+    "cartoes": 467,
     "novos": 0,
     "abortada": false,
     "puladas": [
-      "14th Addiction",
-      "If Six Was Nine"
+      "If Six Was Nine",
+      "14th Addiction"
     ],
-    "amostra_erros": [
-      "KMRii: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
-    ]
+    "amostra_erros": []
   }
 }
