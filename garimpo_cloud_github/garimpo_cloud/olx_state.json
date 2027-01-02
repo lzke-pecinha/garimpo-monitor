@@ -18,13 +18,12 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 1,
-    "broken_webhooks": [],
-    "last_error": "Number (N)ine: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+    "failed_runs": 0,
+    "broken_webhooks": []
   },
-  "runs": 203,
+  "runs": 204,
   "empty_streak": {
-    "14th Addiction": 32,
+    "14th Addiction": 33,
     "Maison Margiela": 0,
     "Le Grand Bleu": 0,
     "Enfants Riches Déprimés": 0,
@@ -34,29 +33,24 @@
     "Undercover": 0,
     "Rick Owens": 0,
     "Number (N)ine": 0,
-    "If Six Was Nine": 32,
+    "If Six Was Nine": 33,
     "Chrome Hearts": 0,
     "Balenciaga": 0,
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-02T10:21:51.575540+00:00",
+  "updated_at": "2027-01-02T10:34:48.983099+00:00",
   "last_run": {
-    "ok": false,
-    "tentadas": 4,
-    "erros": 4,
-    "bloqueios": 4,
-    "cartoes": 0,
+    "ok": true,
+    "tentadas": 15,
+    "erros": 1,
+    "bloqueios": 1,
+    "cartoes": 418,
     "novos": 0,
-    "abortada": true,
-    "puladas": [
-      "14th Addiction",
-      "If Six Was Nine"
-    ],
+    "abortada": false,
+    "puladas": [],
     "amostra_erros": [
-      "Number (N)ine: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
-      "Maison Margiela: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
-      "Le Grand Bleu: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+      "Maison Margiela: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
     ]
   }
 }
