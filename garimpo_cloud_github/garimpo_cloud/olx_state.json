@@ -21,7 +21,7 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 164,
+  "runs": 165,
   "empty_streak": {
     "14th Addiction": 27,
     "Maison Margiela": 0,
@@ -39,23 +39,19 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-02T03:54:12.565194+00:00",
+  "updated_at": "2027-01-02T04:04:57.955655+00:00",
   "last_run": {
     "ok": true,
     "tentadas": 13,
-    "erros": 3,
-    "bloqueios": 3,
-    "cartoes": 324,
-    "novos": 2,
+    "erros": 0,
+    "bloqueios": 0,
+    "cartoes": 468,
+    "novos": 0,
     "abortada": false,
     "puladas": [
       "If Six Was Nine",
       "14th Addiction"
     ],
-    "amostra_erros": [
-      "Rick Owens: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
-      "Chrome Hearts: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
-      "Number (N)ine: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
-    ]
+    "amostra_erros": []
   }
 }
