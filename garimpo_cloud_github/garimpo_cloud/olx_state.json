@@ -18,10 +18,11 @@
   },
   "rule": "date_v2",
   "health": {
-    "failed_runs": 0,
-    "broken_webhooks": []
+    "failed_runs": 1,
+    "broken_webhooks": [],
+    "last_error": "Chrome Hearts: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
   },
-  "runs": 194,
+  "runs": 195,
   "empty_streak": {
     "14th Addiction": 31,
     "Maison Margiela": 0,
@@ -39,21 +40,22 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-02T08:54:20.529371+00:00",
+  "updated_at": "2027-01-02T09:02:26.597714+00:00",
   "last_run": {
-    "ok": true,
-    "tentadas": 13,
-    "erros": 1,
-    "bloqueios": 1,
-    "cartoes": 465,
+    "ok": false,
+    "tentadas": 4,
+    "erros": 4,
+    "bloqueios": 4,
+    "cartoes": 0,
     "novos": 0,
-    "abortada": false,
+    "abortada": true,
     "puladas": [
-      "14th Addiction",
-      "If Six Was Nine"
+      "14th Addiction"
     ],
     "amostra_erros": [
-      "KMRii: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+      "Chrome Hearts: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Enfants Riches Déprimés: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
+      "Maison Margiela: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
     ]
   }
 }
