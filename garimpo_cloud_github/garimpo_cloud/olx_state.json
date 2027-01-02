@@ -21,7 +21,7 @@
     "failed_runs": 0,
     "broken_webhooks": []
   },
-  "runs": 201,
+  "runs": 202,
   "empty_streak": {
     "14th Addiction": 32,
     "Maison Margiela": 0,
@@ -39,13 +39,13 @@
     "Hysteric Glamour": 0,
     "Dior": 0
   },
-  "updated_at": "2027-01-02T10:04:38.876381+00:00",
+  "updated_at": "2027-01-02T10:14:08.302327+00:00",
   "last_run": {
     "ok": true,
     "tentadas": 13,
-    "erros": 2,
-    "bloqueios": 2,
-    "cartoes": 374,
+    "erros": 1,
+    "bloqueios": 1,
+    "cartoes": 455,
     "novos": 1,
     "abortada": false,
     "puladas": [
@@ -53,8 +53,7 @@
       "14th Addiction"
     ],
     "amostra_erros": [
-      "Number (N)ine: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')",
-      "Dior: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
+      "Enfants Riches Déprimés: RuntimeError: bloqueio: tela de verificação ('Attention Required! | Cloudflare')"
     ]
   }
 }
